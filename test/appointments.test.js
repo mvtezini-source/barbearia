@@ -114,6 +114,27 @@ test('interpreta depois de amanhã, mês por extenso e hora falada', () => {
   assert.deepEqual(parseAppointmentDateTime('sábado às três e meia', wednesday), {
     date: '2026-12-19', time: '15:30'
   });
+  // Hora por extenso sem período: "às dez", "dez horas".
+  assert.deepEqual(parseAppointmentDateTime('amanhã às dez', wednesday), {
+    date: '2026-12-17', time: '10:00'
+  });
+  assert.deepEqual(parseAppointmentDateTime('sábado dez horas', wednesday), {
+    date: '2026-12-19', time: '10:00'
+  });
+  assert.deepEqual(parseAppointmentDateTime('sábado às três horas da tarde', wednesday), {
+    date: '2026-12-19', time: '15:00'
+  });
+  // Palavra solta não é horário: "uma barba" não pode virar 13:00.
+  assert.deepEqual(parseAppointmentDateTime('quero uma barba sábado às 10h', wednesday), {
+    date: '2026-12-19', time: '10:00'
+  });
+  // "Daqui a..." conta a partir de hoje.
+  assert.deepEqual(parseAppointmentDateTime('daqui a uma semana às 10h', wednesday), {
+    date: '2026-12-23', time: '10:00'
+  });
+  assert.deepEqual(parseAppointmentDateTime('daqui a 2 dias às dez', wednesday), {
+    date: '2026-12-18', time: '10:00'
+  });
 });
 
 test('rejeita domingo, horário quebrado e fora do expediente', () => {

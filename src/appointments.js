@@ -105,6 +105,17 @@ export function parseAppointmentDateTime(text, now = new Date()) {
     if (period !== 'manha' && spokenHour < 12) spokenHour += 12;
     spokenTime = [null, String(spokenHour), spokenMatch[2] ? '30' : '00'];
   }
+  // Hora por extenso sem período: "amanhã às dez", "segunda dez horas",
+  // "três horas da tarde". Exige o "às" ou o "horas": palavra solta
+  // ("quero uma barba", "daqui a uma semana") não é horário.
+  const spokenBare = message.match(new RegExp(`\\bas\\s+(${Object.keys(HOUR_WORDS).join('|')})(?:\\s+horas?)?(\\s+e\\s+meia)?\\b`))
+    || message.match(new RegExp(`\\b(${Object.keys(HOUR_WORDS).join('|')})\\s+horas(\\s+e\\s+meia)?(?:\\s+da\\s+(manha|tarde|noite))?\\b`));
+  if (!spokenTime && spokenBare) {
+    let spokenHour = HOUR_WORDS[spokenBare[1]];
+    const period = spokenBare[3] || (spokenHour <= 8 ? 'tarde' : 'manha');
+    if (period !== 'manha' && spokenHour < 12) spokenHour += 12;
+    spokenTime = [null, String(spokenHour), spokenBare[2] ? '30' : '00'];
+  }
   const numericSpoken = message.match(/\b(\d{1,2})(?:[:h](\d{2}))?(?:\s*h(?:oras)?)?(?:(\s+e\s+meia)(?:\s+da\s+(manha|tarde|noite))?|\s+da\s+(manha|tarde|noite))\b/);
   if (numericSpoken && !numericSpoken[4]) numericSpoken[4] = numericSpoken[5];
   if (!spokenTime && numericSpoken) {
@@ -159,6 +170,14 @@ export function parseAppointmentDateTime(text, now = new Date()) {
       date = calendarDate(year, month, day);
       if (!date) return { error: 'Essa data não existe. Confira o dia e o mês e tente de novo.' };
     }
+  } else if (/\bdaqui\s+(?:a\s+)?(\d+|uma?|duas|dois|tres|quatro|cinco|seis|sete)\s+(dias?|semanas?)\b/.test(message)) {
+    // "Daqui a uma semana", "daqui a 7 dias": sem este ramo, a data
+    // não era identificada e o cliente tinha que reformular.
+    const relative = message.match(/\bdaqui\s+(?:a\s+)?(\d+|uma?|duas|dois|tres|quatro|cinco|seis|sete)\s+(dias?|semanas?)\b/);
+    const countWords = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7 };
+    const amount = /^\d+$/.test(relative[1]) ? Number(relative[1]) : countWords[relative[1]];
+    date = calendarDate(today.year, today.month, today.day);
+    date.setUTCDate(date.getUTCDate() + amount * (relative[2].startsWith('semana') ? 7 : 1));
   } else if (/\bhoje\b/.test(message)) {
     date = todayDate;
   } else if (/\bdepois\s+de\s+amanha\b/.test(message)) {
