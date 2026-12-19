@@ -1,0 +1,1 @@
+{"configurations":[{"console":"integratedTerminal","cwd":"${workspaceFolder}","env":{"PORT":"3000"},"name":"Luck Barbearia: servidor","program":"${workspaceFolder}/src/server.js","request":"launch","restart":true,"type":"node"},{"command":"npm test","cwd":"${workspaceFolder}","name":"Luck Barbearia: testes","request":"launch","type":"node-terminal"}],"version":"0.2.0"}
